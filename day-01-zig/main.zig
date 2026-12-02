@@ -3,17 +3,6 @@ const std = @import("std");
 const Id = [3]u8;
 const Count = u16;
 
-const Candidate = struct {
-    id: Id,
-    count: Count,
-};
-
-var top = [3]Candidate{
-    .{ .id = .{ 0, 0, 0 }, .count = 0 },
-    .{ .id = .{ 0, 0, 0 }, .count = 0 },
-    .{ .id = .{ 0, 0, 0 }, .count = 0 },
-};
-
 pub fn main(init: std.process.Init) !void {
     var f = try std.Io.Dir.cwd().openFile(init.io, "input.txt", .{});
     defer f.close(init.io);
@@ -22,52 +11,40 @@ pub fn main(init: std.process.Init) !void {
     var fr = f.reader(init.io, &buf);
     const r = &fr.interface;
 
-    var m = std.AutoHashMap(Id, Count).init(init.gpa);
-    defer m.deinit();
+    var m: std.array_hash_map.Auto(Id, Count) = .empty;
+    defer m.deinit(init.gpa);
 
     while (try r.takeDelimiter('\n')) |line| {
         const id = line[0..3].*;
-        var c = Candidate{ .id = id, .count = 0 };
+        var count: u16 = 1;
 
-        if (m.get(id)) |count| {
-            c.count = count + 1;
-        } else {
-            c.count = 1;
+        if (m.get(id)) |v| {
+            count = v + 1;
         }
 
-        try m.put(c.id, c.count);
-        scan(c);
+        try m.put(init.gpa, id, count);
     }
 
-    const a = try std.fmt.parseInt(u64, &top[0].id, 10);
-    const b = try std.fmt.parseInt(u64, &top[1].id, 10);
-    const c = try std.fmt.parseInt(u64, &top[2].id, 10);
+    m.sort(SortContext{ .values = m.values() });
+    const keys = m.keys();
+    const len = m.count();
 
-    std.debug.print("{d}\n", .{a * b * c});
+    const m1 = try std.fmt.parseInt(u64, &keys[0], 10);
+    const m2 = try std.fmt.parseInt(u64, &keys[1], 10);
+    const m3 = try std.fmt.parseInt(u64, &keys[2], 10);
+
+    const l1 = try std.fmt.parseInt(u64, &keys[len - 3], 10);
+    const l2 = try std.fmt.parseInt(u64, &keys[len - 2], 10);
+    const l3 = try std.fmt.parseInt(u64, &keys[len - 1], 10);
+
+    std.debug.print("most: {d}\n", .{m1 * m2 * m3});
+    std.debug.print("least: {d}\n", .{l1 * l2 * l3});
 }
 
-fn scan(c: Candidate) void {
-    if (top[0].count < c.count) {
-        if (!std.mem.eql(u8, &top[0].id, &c.id)) {
-            if (!std.mem.eql(u8, &top[1].id, &c.id)) {
-                top[2] = top[1];
-            }
-            top[1] = top[0];
-        }
-        top[0] = c;
-        return;
-    }
+const SortContext = struct {
+    values: []const Count,
 
-    if (top[1].count < c.count) {
-        if (!std.mem.eql(u8, &top[1].id, &c.id)) {
-            top[2] = top[1];
-        }
-        top[1] = c;
-        return;
+    pub fn lessThan(ctx: @This(), a: usize, b: usize) bool {
+        return ctx.values[a] > ctx.values[b];
     }
-
-    if (top[2].count < c.count) {
-        top[2] = c;
-        return;
-    }
-}
+};

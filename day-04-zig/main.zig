@@ -8,14 +8,14 @@ const std = @import("std");
 // ???        => x
 
 const file_path = "input.test.txt";
+var buf: [12]u8 = undefined;
 
-pub fn main(init: std.process.Init) !void {
+fn main(init: std.process.Init) !void {
     const io = init.io;
     const file = try std.Io.Dir.cwd().openFile(io, file_path, .{});
+    defer file.close(io);
 
-    var line_buf: [12]u8 = undefined;
-
-    var file_reader = file.reader(io, &line_buf);
+    var file_reader = file.reader(io, &buf);
     const reader = &file_reader.interface;
 
     while (try reader.takeDelimiter('\n')) |line| {

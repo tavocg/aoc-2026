@@ -93,8 +93,10 @@ pub fn main(init: std.process.Init) !void {
         for (0..map.width() - 1) |x| {
             const min_width = @max(map.width() - x, map.height() - y);
             for (2..min_width + 1) |w| {
-                const is_square = map.is_square(x, y, w, 0) catch false;
-                if (is_square) square_count += 1;
+                for (0..w - 1) |rot| {
+                    const is_square = map.is_square(x, y, w, rot) catch false;
+                    if (is_square) square_count += 1;
+                }
             }
         }
         const checked = (y + 1);
